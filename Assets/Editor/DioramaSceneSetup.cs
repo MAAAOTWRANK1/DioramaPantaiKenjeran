@@ -274,6 +274,8 @@ public static partial class DioramaSceneSetup
         skyCtl.sun = sun;
         skyCtl.weather = weather;
         skyCtl.skyMaterial = skyMat;
+        gm.AddComponent<TourGuide>();       // tur berpemandu + toast pengaturan
+        gm.AddComponent<MiniMap>();         // peta mini (Tab)
         var audio = gm.AddComponent<AmbientAudio>();
         audio.dayNight = dayNight;
         audio.weather = weather;
@@ -514,7 +516,7 @@ public static partial class DioramaSceneSetup
 
         // HUD
         var clock = Text("ClockText", t, "16:00  Siang   [H] Bantuan", 30, TextAlignmentOptions.TopLeft,
-            new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -25), new Vector2(700, 60));
+            new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -25), new Vector2(1200, 60));
         var prompt = Text("PromptText", t, "", 26, TextAlignmentOptions.Bottom,
             new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 80), new Vector2(1200, 60));
         var cross = Panel("Crosshair", t, new Color(1, 1, 1, 0.8f),
@@ -537,8 +539,9 @@ public static partial class DioramaSceneSetup
             new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(-60, 60));
         helpTitle.fontStyle = FontStyles.Bold;
         Text("HelpBody", help.transform,
-            "W A S D + mouse : berjalan dan melihat\n" +
-            "Shift / Space : berlari / melompat\n" +
+            "W A S D / panah + mouse : berjalan dan melihat\n" +
+            "Shift / Space : berlari / melompat      [ ] : sensitivitas mouse\n" +
+            "G : tur berpemandu (N lanjut, B kembali)      Tab : peta mini\n" +
             "Klik kiri pada objek : info objek\n" +
             "Q / E : putar objek      Scroll : ubah ukuran      R : reset ukuran\n" +
             "Klik kanan : lempar batu ke laut\n" +
@@ -546,7 +549,7 @@ public static partial class DioramaSceneSetup
             "C : ganti cuaca (cerah, berawan, hujan)      M : musik on/off\n" +
             "H : buka / tutup bantuan      Esc : lepas kursor\n\n" +
             "Misi: kumpulkan 5 ikan yang tercecer untuk nelayan!",
-            28, TextAlignmentOptions.TopLeft,
+            25, TextAlignmentOptions.TopLeft,
             new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -260));
 
         var btn = Panel("TombolTutup", help.transform, new Color(0.15f, 0.45f, 0.85f, 1f),

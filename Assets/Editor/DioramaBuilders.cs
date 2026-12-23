@@ -353,7 +353,7 @@ public static partial class DioramaSceneSetup
 
         if (bob) root.gameObject.AddComponent<Bobbing>();
         Interact(root.gameObject, "Perahu Nelayan Madura",
-            "Perahu kayu bercat warna-warni dengan mata di haluan, khas nelayan pesisir Madura dan Kenjeran. Cat cerah membuatnya mudah dikenali di laut dan dipercaya menolak bala.",
+            "Perahu kayu bercat warna-warni dengan mata di haluan, khas nelayan pesisir Madura dan Kenjeran.",
             true, ProcSource);
         return root;
     }

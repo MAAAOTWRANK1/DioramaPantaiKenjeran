@@ -44,7 +44,7 @@ public class UIManager : MonoBehaviour
             SetHelp(!IsHelpOpen);
 
         if (dayNight != null)
-            clockText.text = $"{dayNight.ClockText()}  {(dayNight.IsNight ? "Malam" : "Siang")}  {(weather != null ? weather.Label : "")}   [H] Bantuan";
+            clockText.text = $"{dayNight.ClockText()}  {(dayNight.IsNight ? "Malam" : "Siang")}  {(weather != null ? weather.Label : "")}   [H] Bantuan  [G] Tur  [Tab] Peta";
 
         if (infoPanel.activeSelf)
         {
