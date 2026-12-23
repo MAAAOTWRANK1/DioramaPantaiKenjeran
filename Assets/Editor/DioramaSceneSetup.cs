@@ -303,14 +303,16 @@ public static partial class DioramaSceneSetup
 
         // Bloom agar lampu malam berpendar
         var profilePath = "Assets/Settings/KenjeranVolume.asset";
+        AssetDatabase.DeleteAsset(profilePath);   // dibuat ulang agar pengaturan bloom terbaru dipakai
         var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
         if (profile == null)
         {
             EnsureFolder("Assets/Settings");
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(1.2f);
-            bloom.threshold.Override(1f);
+            bloom.intensity.Override(0.6f);
+            bloom.threshold.Override(1.1f);
+            bloom.clamp.Override(3f);       // batasi kecerlangan agar tidak berkedip/silau
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             AssetDatabase.CreateAsset(profile, profilePath);

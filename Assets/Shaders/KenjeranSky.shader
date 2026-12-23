@@ -72,8 +72,8 @@ Shader "Kenjeran/Sky"
 
                 // Matahari
                 float s = dot(dir, _KSunDir.xyz);
-                float sunDisc = smoothstep(0.99955, 0.9998, s) * smoothstep(-0.03, 0.04, dir.y);
-                col += float3(1.0, 0.92, 0.75) * sunDisc * 6.0 * (1.0 - night) * (1.0 - cover * 0.85);
+                float sunDisc = smoothstep(0.9990, 0.9998, s) * smoothstep(-0.03, 0.04, dir.y);
+                col += float3(1.0, 0.92, 0.75) * sunDisc * 1.6 * (1.0 - night) * (1.0 - cover * 0.85);
 
                 // Pewarnaan awan: terang saat siang, gelap saat malam, jingga saat senja
                 float sunSide = saturate(dot(dir, _KSunDir.xyz));
