@@ -276,6 +276,7 @@ public static partial class DioramaSceneSetup
         skyCtl.skyMaterial = skyMat;
         gm.AddComponent<TourGuide>();       // tur berpemandu + toast pengaturan
         gm.AddComponent<MiniMap>();         // peta mini (Tab)
+        gm.AddComponent<GameMenu>();        // layar judul, jeda, pengaturan
         var audio = gm.AddComponent<AmbientAudio>();
         audio.dayNight = dayNight;
         audio.weather = weather;
@@ -547,7 +548,7 @@ public static partial class DioramaSceneSetup
             "Klik kanan : lempar batu ke laut\n" +
             "T (tahan) : percepat waktu, lihat Suramadu menyala saat malam\n" +
             "C : ganti cuaca (cerah, berawan, hujan)      M : musik on/off\n" +
-            "H : buka / tutup bantuan      Esc : lepas kursor\n\n" +
+            "H : bantuan      Esc / Start : jeda dan pengaturan      Gamepad: stik, A lompat\n\n" +
             "Misi: kumpulkan 5 ikan yang tercecer untuk nelayan!",
             25, TextAlignmentOptions.TopLeft,
             new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -260));
@@ -567,6 +568,7 @@ public static partial class DioramaSceneSetup
         ui.infoTitle = infoTitle;
         ui.infoBody = infoBody;
         ui.helpPanel = help;
+        ui.showHelpOnStart = false;         // layar judul (GameMenu) yang tampil pertama
         UnityEventTools.AddPersistentListener(button.onClick, new UnityAction(ui.CloseHelp));
         return ui;
     }

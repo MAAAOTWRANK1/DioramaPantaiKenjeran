@@ -40,7 +40,7 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame && (!GameMenu.Blocking || IsHelpOpen))
             SetHelp(!IsHelpOpen);
 
         if (dayNight != null)

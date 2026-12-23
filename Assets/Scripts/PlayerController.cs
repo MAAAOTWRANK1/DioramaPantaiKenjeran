@@ -89,6 +89,13 @@ public class PlayerController : MonoBehaviour
 
         // --- ROTASI: yaw pada badan, pitch pada kamera ---
         Vector2 raw = mouse.delta.ReadValue();
+        var pad = Gamepad.current;
+        if (pad != null)
+        {
+            // stik kanan: 160 derajat per detik pada sensitivitas standar
+            Vector2 rs = pad.rightStick.ReadValue();
+            raw += rs * (160f * Time.deltaTime / Mathf.Max(0.0001f, mouseSensitivity)) * (mouseSensitivity / 0.06f) ;
+        }
         raw = Vector2.ClampMagnitude(raw, 120f);            // buang lonjakan mendadak
         // perataan eksponensial yang tidak bergantung frame rate
         float k = 1f - Mathf.Pow(lookSmoothing, Time.deltaTime * 60f);
@@ -104,9 +111,11 @@ public class PlayerController : MonoBehaviour
         if (kb.sKey.isPressed || kb.downArrowKey.isPressed) input.y -= 1;
         if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) input.x += 1;
         if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) input.x -= 1;
+        if (pad != null) input += pad.leftStick.ReadValue();
         input = Vector2.ClampMagnitude(input, 1f);
 
-        float speed = kb.leftShiftKey.isPressed ? runSpeed : walkSpeed;
+        bool run = kb.leftShiftKey.isPressed || (pad != null && (pad.leftStickButton.isPressed || pad.leftTrigger.ReadValue() > 0.5f));
+        float speed = run ? runSpeed : walkSpeed;
         Vector3 wish = (transform.right * input.x + transform.forward * input.y) * speed;
         float accel = acceleration * (controller.isGrounded ? 1f : airControl);
         planarVelocity = Vector3.MoveTowards(planarVelocity, wish, accel * Time.deltaTime * Mathf.Max(speed, 1f) * 0.5f);
@@ -114,7 +123,7 @@ public class PlayerController : MonoBehaviour
         // --- Lompat dan gravitasi ---
         if (controller.isGrounded) { coyote = 0.12f; if (verticalVelocity < 0) verticalVelocity = -2f; }
         else coyote -= Time.deltaTime;
-        if (kb.spaceKey.wasPressedThisFrame) jumpBuffer = 0.12f; else jumpBuffer -= Time.deltaTime;
+        if (kb.spaceKey.wasPressedThisFrame || (pad != null && pad.buttonSouth.wasPressedThisFrame)) jumpBuffer = 0.12f; else jumpBuffer -= Time.deltaTime;
         if (jumpBuffer > 0f && coyote > 0f)
         {
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
@@ -125,6 +134,12 @@ public class PlayerController : MonoBehaviour
         Vector3 move = planarVelocity;
         move.y = verticalVelocity;
         controller.Move(move * Time.deltaTime);
+    }
+
+    public void SetSensitivity(float value)
+    {
+        mouseSensitivity = Mathf.Clamp(value, MinSens, MaxSens);
+        PlayerPrefs.SetFloat(PrefKey, mouseSensitivity);
     }
 
     void AdjustSensitivity(float factor)

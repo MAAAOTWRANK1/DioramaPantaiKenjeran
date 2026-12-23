@@ -68,6 +68,7 @@ public class TourGuide : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null) return;
+        if (GameMenu.Blocking) return;      // menu atau jeda sedang terbuka
 
         if (toastTimer > 0f)
         {
@@ -84,7 +85,6 @@ public class TourGuide : MonoBehaviour
 
         if (kb.nKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Next();
         if (kb.bKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) Previous();
-        if (kb.escapeKey.wasPressedThisFrame) EndTour();
     }
 
     // ------------------------------------------------------------------
