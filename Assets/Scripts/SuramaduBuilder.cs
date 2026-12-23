@@ -28,6 +28,7 @@ public class SuramaduBuilder : MonoBehaviour
     public float approachEndHeight = 8f;
     public float pierSpacing = 40f;
     public int cablesPerSide = 10;       // kabel per sisi pylon, per baris
+    public float pierDepth = 45f;        // tiang menembus air sampai dasar (meter)
 
     [Header("Tampilan")]
     public Material deckMaterial;
@@ -78,7 +79,8 @@ public class SuramaduBuilder : MonoBehaviour
             if (dir < 0) angle -= 180f;                // agar kubus tidak terbalik
             Box($"Deck_Approach_{dir}", (a + b) / 2f, new Vector3(len, deckThickness, deckWidth * 0.8f), angle, deckMat);
 
-            // Tiang penyangga jalan pendekat
+            // Tiang penyangga jalan pendekat (termasuk tiang di ujung daratan)
+            Pier(dir * (L / 2f + approachLength), approachEndHeight, pylonMat);
             for (float d = pierSpacing; d < approachLength; d += pierSpacing)
             {
                 float x = dir * (L / 2f + d);
@@ -156,8 +158,9 @@ public class SuramaduBuilder : MonoBehaviour
         go.name = "Pier";
         go.transform.SetParent(transform, false);
         // cylinder Unity tingginya 2 unit, jadi skala y = setengah tinggi
-        go.transform.localPosition = new Vector3(x, height / 2f, 0) * scale;
-        go.transform.localScale = new Vector3(5f, height / 2f, 5f) * scale;
+        // tiang turun sampai pierDepth di bawah muka air agar tidak melayang di perairan dangkal
+        go.transform.localPosition = new Vector3(x, (height - pierDepth) / 2f, 0) * scale;
+        go.transform.localScale = new Vector3(5f, (height + pierDepth) / 2f, 5f) * scale;
         go.GetComponent<Renderer>().sharedMaterial = mat;
         RemoveCollider(go);
     }

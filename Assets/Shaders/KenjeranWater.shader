@@ -68,7 +68,7 @@ Shader "Kenjeran/Water"
                 Varyings o;
                 float3 pw = TransformObjectToWorld(v.positionOS.xyz);
                 float t = _Time.y;
-                float amp = _SwellHeight * saturate((pw.z - 30.0) / 60.0);
+                float amp = _SwellHeight * saturate((pw.z - 26.0) / 60.0);
                 float h = 0.0;
                 float2 sl = 0.0;
                 AddWave(pw.xz, t, float2(0.15, 1.0), 38.0, amp, h, sl);

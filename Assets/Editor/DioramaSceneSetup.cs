@@ -17,7 +17,7 @@ using UnityEngine.Rendering.Universal;
 /// Nanti ganti dengan aset Kenney/Quaternius tanpa mengubah script lain:
 /// cukup taruh model di bawah objek yang sama.
 /// </summary>
-public static class DioramaSceneSetup
+public static partial class DioramaSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Kenjeran.unity";
     const string Placeholder = "Placeholder dari primitive Unity (akan diganti aset)";
@@ -76,7 +76,13 @@ public static class DioramaSceneSetup
         // ---------- Lingkungan ----------
         var env = new GameObject("Environment").transform;
 
-        Prim(PrimitiveType.Plane, "Pasir", env, new Vector3(0, 0, 0), new Vector3(20, 1, 6), sand, true);
+        // Tanah pantai berkontur: bukit pasir di belakang, pasir basah di tepi, lalu landai ke dasar laut
+        var groundGO = new GameObject("Pasir");
+        groundGO.transform.SetParent(env);
+        var groundMesh = BuildGroundMesh();
+        groundGO.AddComponent<MeshFilter>().sharedMesh = groundMesh;
+        groundGO.AddComponent<MeshRenderer>().sharedMaterial = GroundMaterial();
+        groundGO.AddComponent<MeshCollider>().sharedMesh = groundMesh;
 
         // Laut: grid padat di dekat pantai + shader air (ombak, buih, kedalaman, pantulan langit)
         var seaGO = new GameObject("Laut");
@@ -94,71 +100,47 @@ public static class DioramaSceneSetup
         trigger.center = new Vector3(0, -0.5f, 0);
         trigger.size = new Vector3(10, 1, 10);
 
-        // Dasar laut miring: membuat air dangkal di tepi dan dalam di tengah
-        var seabed = new GameObject("DasarLaut");
-        seabed.transform.SetParent(env);
-        seabed.AddComponent<MeshFilter>().sharedMesh = BuildSeabedMesh();
-        seabed.AddComponent<MeshRenderer>().sharedMaterial = sand;
-
-        // Dermaga
-        var dock = new GameObject("Dermaga").transform;
-        dock.SetParent(env);
-        Prim(PrimitiveType.Cube, "Lantai", dock, new Vector3(0, 0.15f, 40), new Vector3(3, 0.3f, 30), wood, true);
-        for (float z = 27; z <= 55; z += 5)
-            for (int s = -1; s <= 1; s += 2)
-                Prim(PrimitiveType.Cylinder, "Tiang", dock, new Vector3(s * 1.4f, -2.85f, z), new Vector3(0.25f, 3.15f, 0.25f), wood, false);
-        Interact(dock.gameObject, "Dermaga Kayu", "Tempat perahu nelayan Kenjeran bersandar dan menurunkan hasil tangkapan.", false);
-        AddBounds(dock.gameObject);
+        // Dermaga kayu dengan papan, pagar, tiang sampai dasar laut, dan lampu
+        var woodDark = Mat("KayuGelap", new Color(0.30f, 0.20f, 0.12f), 0.15f);
+        var dockWood = Mat("KayuDermaga", new Color(0.58f, 0.42f, 0.26f), 0.15f);
+        var glassEmissive = window;
+        BuildDock(env, dockWood, woodDark, glassEmissive, nightLights, windows);
 
         // Batas tak terlihat: garis pantai (dengan celah untuk dermaga) dan pagar dermaga
         var walls = new GameObject("BatasTakTerlihat").transform;
         walls.SetParent(env);
-        Wall(walls, new Vector3(-51f, 1.25f, 30.5f), new Vector3(98.4f, 2.5f, 0.5f));
-        Wall(walls, new Vector3(51f, 1.25f, 30.5f), new Vector3(98.4f, 2.5f, 0.5f));
-        Wall(walls, new Vector3(-1.6f, 1.25f, 43f), new Vector3(0.2f, 2.5f, 25f));
-        Wall(walls, new Vector3(1.6f, 1.25f, 43f), new Vector3(0.2f, 2.5f, 25f));
+        Wall(walls, new Vector3(-51f, 1.25f, 27.8f), new Vector3(98.4f, 2.5f, 0.5f));
+        Wall(walls, new Vector3(51f, 1.25f, 27.8f), new Vector3(98.4f, 2.5f, 0.5f));
+        Wall(walls, new Vector3(-1.6f, 1.25f, 41.65f), new Vector3(0.2f, 2.5f, 27.7f));
+        Wall(walls, new Vector3(1.6f, 1.25f, 41.65f), new Vector3(0.2f, 2.5f, 27.7f));
         Wall(walls, new Vector3(-100f, 1.25f, 0f), new Vector3(0.5f, 2.5f, 61f));
         Wall(walls, new Vector3(100f, 1.25f, 0f), new Vector3(0.5f, 2.5f, 61f));
         Wall(walls, new Vector3(0f, 1.25f, -30f), new Vector3(200f, 2.5f, 0.5f));
 
-        // Rumah nelayan (3)
+        // Rumah nelayan: tiga rumah panggung dengan warna berbeda
         float[] houseX = { -30f, -18f, -6f };
+        float[] houseYaw = { 4f, -5f, 2f };
         for (int i = 0; i < houseX.Length; i++)
-        {
-            var h = new GameObject($"RumahNelayan_{i + 1}").transform;
-            h.SetParent(env);
-            h.position = new Vector3(houseX[i], 0, -10);
-            for (int sx = -1; sx <= 1; sx += 2)
-                for (int sz = -1; sz <= 1; sz += 2)
-                    Prim(PrimitiveType.Cylinder, "Tiang", h, new Vector3(sx * 2.5f, 0.75f, sz * 2f), new Vector3(0.3f, 0.75f, 0.3f), wood, false, local: true);
-            Prim(PrimitiveType.Cube, "Badan", h, new Vector3(0, 3.5f, 0), new Vector3(6, 4, 5), wall, true, local: true);
-            var r1 = Prim(PrimitiveType.Cube, "AtapKiri", h, new Vector3(-1.6f, 6.3f, 0), new Vector3(3.8f, 0.3f, 5.6f), roof, false, local: true);
-            r1.transform.localRotation = Quaternion.Euler(0, 0, 30);
-            var r2 = Prim(PrimitiveType.Cube, "AtapKanan", h, new Vector3(1.6f, 6.3f, 0), new Vector3(3.8f, 0.3f, 5.6f), roof, false, local: true);
-            r2.transform.localRotation = Quaternion.Euler(0, 0, -30);
+            BuildStiltHouse(env, $"RumahNelayan_{i + 1}", Ground(new Vector3(houseX[i], 0, -10)), houseYaw[i], i, dockWood, woodDark, window, nightLights, windows);
 
-            var win = Prim(PrimitiveType.Quad, "Jendela", h, new Vector3(0, 3.8f, 2.51f), new Vector3(1.6f, 1.2f, 1), window, false, local: true);
-            win.transform.localRotation = Quaternion.Euler(0, 180, 0);
-            windows.Add(win.GetComponent<Renderer>());
-
-            var lampGO = new GameObject("LampuRumah");
-            lampGO.transform.SetParent(h, false);
-            lampGO.transform.localPosition = new Vector3(0, 4.5f, 3.5f);
-            var lamp = lampGO.AddComponent<Light>();
-            lamp.type = LightType.Point;
-            lamp.color = new Color(1f, 0.75f, 0.45f);
-            lamp.range = 10f;
-            lamp.intensity = 3f;
-            nightLights.Add(lamp);
-
-            Interact(h.gameObject, "Rumah Nelayan", "Rumah panggung warga pesisir Kenjeran. Lampunya menyala otomatis saat malam.", true);
-        }
-
-        // Perahu (2)
-        // Warna cerah khas perahu nelayan Madura
-        MakeBoat(env, "Perahu_1", new Vector3(6, -0.1f, 42), "Watercraft/boat-fishing-small", 7f, red, white, wood, new Color(1f, 0.85f, 0.25f));
-        MakeBoat(env, "Perahu_2", new Vector3(-7, -0.1f, 48), "Watercraft/boat-row-large", 5f, blue, white, wood, new Color(0.35f, 1f, 0.45f));
-        MakeBoat(env, "Perahu_3", new Vector3(-5, -0.1f, 34), "Watercraft/boat-row-small", 3.5f, red, white, wood, new Color(1f, 0.4f, 0.35f));
+        // Perahu Madura bercat warna-warni, ditambatkan dekat dermaga
+        BuildMaduraBoat(env, "Perahu_1", new Vector3(6.5f, 0.3f, 43f), 14f, 8f,
+            new Color(0.10f, 0.20f, 0.45f), new Color(1f, 0.82f, 0.20f), new Color(0.85f, 0.15f, 0.15f), new Color(0.95f, 0.95f, 0.92f), false);
+        BuildMaduraBoat(env, "Perahu_2", new Vector3(-6.5f, 0.3f, 50f), -18f, 6.4f,
+            new Color(0.08f, 0.30f, 0.25f), new Color(0.25f, 0.85f, 0.40f), new Color(1f, 0.85f, 0.25f), new Color(0.95f, 0.95f, 0.92f), false);
+        BuildMaduraBoat(env, "Perahu_3", new Vector3(-5.5f, 0.3f, 35f), 72f, 4.8f,
+            new Color(0.35f, 0.08f, 0.10f), new Color(0.95f, 0.35f, 0.30f), new Color(0.95f, 0.95f, 0.92f), new Color(0.15f, 0.35f, 0.75f), false);
+        // Perahu ditarik ke pasir di sebelah kanan
+        var beached = BuildMaduraBoat(env, "Perahu_Darat", Ground(new Vector3(29f, 0, 4f)) + new Vector3(0, 0.15f, 0), 70f, 7f,
+            new Color(0.12f, 0.12f, 0.35f), new Color(0.95f, 0.55f, 0.15f), new Color(0.15f, 0.55f, 0.85f), new Color(0.95f, 0.95f, 0.92f), false, false);
+        // Perahu layar berlayar pelan di antara pantai dan Suramadu
+        var voyage = new GameObject("PerahuLayar").transform;
+        voyage.SetParent(env);
+        var vg = voyage.gameObject.AddComponent<Voyage>();
+        vg.pointA = new Vector3(70f, 0.3f, 110f);
+        vg.pointB = new Vector3(105f, 0.3f, 330f);
+        BuildMaduraBoat(voyage, "PerahuLayar_Badan", Vector3.zero, 0f, 7.5f,
+            new Color(0.10f, 0.25f, 0.40f), new Color(1f, 0.72f, 0.15f), new Color(0.90f, 0.20f, 0.20f), new Color(0.95f, 0.95f, 0.92f), true).localPosition = Vector3.zero;
 
         // Pelampung di laut
         Vector3[] buoys = { new Vector3(12, -0.1f, 55), new Vector3(-14, -0.1f, 62), new Vector3(16, -0.1f, 70) };
@@ -171,57 +153,33 @@ public static class DioramaSceneSetup
                 bu.gameObject.AddComponent<Bobbing>().rollAngle = 8f;
         }
 
-        // Mercusuar di ujung dermaga
-        var lh = new GameObject("Mercusuar").transform;
-        lh.SetParent(env);
-        lh.position = new Vector3(0, 0, 57.5f);
-        Prim(PrimitiveType.Cylinder, "Menara", lh, new Vector3(0, 5f, 0), new Vector3(2.5f, 7f, 2.5f), white, true, local: true);
-        Prim(PrimitiveType.Cylinder, "Cincin", lh, new Vector3(0, 8f, 0), new Vector3(2.7f, 0.5f, 2.7f), red, false, local: true);
-        Prim(PrimitiveType.Cube, "RumahLampu", lh, new Vector3(0, 12.6f, 0), new Vector3(1.8f, 1.2f, 1.8f), window, false, local: true);
-        var pivot = new GameObject("LampPivot").transform;
-        pivot.SetParent(lh, false);
-        pivot.localPosition = new Vector3(0, 12.6f, 0);
-        var rot = pivot.gameObject.AddComponent<Rotator>();
-        rot.degreesPerSecond = 40f;
-        rot.onlyAtNight = dayNight;
-        var spotGO = new GameObject("SpotLight");
-        spotGO.transform.SetParent(pivot, false);
-        spotGO.transform.localRotation = Quaternion.Euler(8, 0, 0);
-        var spot = spotGO.AddComponent<Light>();
-        spot.type = LightType.Spot;
-        spot.range = 120f;
-        spot.spotAngle = 25f;
-        spot.intensity = 30f;
-        spot.color = new Color(1f, 0.95f, 0.8f);
-        nightLights.Add(spot);
-        windows.Add(lh.Find("RumahLampu").GetComponent<Renderer>());
-        Interact(lh.gameObject, "Mercusuar", "Menara lampu di ujung dermaga. Lampunya berputar menyapu laut saat malam.", false);
-        AddBounds(lh.gameObject);
+        // Mercusuar di ujung dermaga (menara meruncing, pita merah-putih, pagar galeri)
+        BuildLighthouse(env, new Vector3(0, 0, 57.5f), white, red, window, woodDark, dayNight, nightLights, windows);
 
         // Pohon kelapa
         Vector3[] palms = { new Vector3(-40, 0, 15), new Vector3(20, 0, 10), new Vector3(35, 0, -5), new Vector3(-25, 0, 20) };
         for (int i = 0; i < palms.Length; i++)
-            MakePalm(env, $"PohonKelapa_{i + 1}", palms[i], i, wood, leaf, i == 1);
+            MakePalm(env, $"PohonKelapa_{i + 1}", Ground(palms[i]), i, wood, leaf, i == 1);
 
         // Hiasan pantai: batu dan semak
         Vector3[] rocks = { new Vector3(-8, 0, 26), new Vector3(10, 0, 27), new Vector3(25, 0, 24), new Vector3(-35, 0, 25), new Vector3(40, 0, 20) };
         for (int i = 0; i < rocks.Length; i++)
-            Model(i % 2 == 0 ? "Survival/rock-sand-a" : "Survival/rock-sand-b", env, rocks[i], 1.2f + i * 0.2f, false, i * 70f);
+            Model(i % 2 == 0 ? "Survival/rock-sand-a" : "Survival/rock-sand-b", env, Ground(rocks[i]) + new Vector3(0, -0.05f, 0), 1.2f + i * 0.2f, false, i * 70f);
         Vector3[] bushes = { new Vector3(-33, 0, -4), new Vector3(-21, 0, -4), new Vector3(-9, 0, -4), new Vector3(-27, 0, -16), new Vector3(30, 0, 5) };
         for (int i = 0; i < bushes.Length; i++)
-            Model(i % 2 == 0 ? "Nature/plant_bush" : "Nature/plant_bushSmall", env, bushes[i], 1.5f, true, i * 50f);
+            Model(i % 2 == 0 ? "Nature/plant_bush" : "Nature/plant_bushSmall", env, Ground(bushes[i]), 1.5f, true, i * 50f);
 
         // Papan penunjuk
         var sign = new GameObject("PapanPenunjuk").transform;
         sign.SetParent(env);
-        sign.position = new Vector3(-3f, 0, 23f);
+        sign.position = Ground(new Vector3(-3f, 0, 22f));
         if (Model("Survival/signpost", sign, Vector3.zero, 2f, true, 200f) != null)
             Interact(sign.gameObject, "Pantai Kenjeran", "Selamat datang di Pantai Kenjeran, Kecamatan Bulak, Surabaya. Dari sini Jembatan Suramadu terlihat di kejauhan.", false, "Kenney Survival Kit (CC0)");
 
         // Peti ikan
         var crates = new GameObject("PetiIkan").transform;
         crates.SetParent(env);
-        crates.position = new Vector3(3f, 0, 22f);
+        crates.position = Ground(new Vector3(3f, 0, 21f));
         bool crateModels = Model("Survival/box-large", crates, Vector3.zero, 1f, true) != null;
         if (crateModels)
         {
@@ -271,13 +229,37 @@ public static class DioramaSceneSetup
 
         // Jembatan Suramadu (prosedural)
         var sura = new GameObject("Suramadu");
-        sura.transform.position = new Vector3(90, 0, 240);
-        sura.transform.rotation = Quaternion.Euler(0, 15, 0);
+        sura.transform.position = new Vector3(5, 0, 220);              // pangkal di pantai sebelah kiri, ujung jauh di laut
+        sura.transform.rotation = Quaternion.Euler(0, -68f, 0);        // memanjang dari kiri pantai ke arah laut, sedikit miring ke kanan
         var builder = sura.AddComponent<SuramaduBuilder>();
         builder.scale = 0.25f;
         builder.cableWidth = 0.25f;
         builder.lightIntensity = 5f;
         builder.dayNight = dayNight;
+
+        // ---------- Kehidupan: nelayan, camar, kepiting ----------
+        var life = new GameObject("Kehidupan").transform;
+        life.SetParent(env);
+        var lineMat = Mat("Putih", new Color(0.92f, 0.92f, 0.90f), 0.3f);
+        var angler = BuildPerson(life, "Nelayan_Memancing", new Vector3(1.0f, 0.3f, 49f), 90f, new Color(0.85f, 0.25f, 0.20f), new Color(0.20f, 0.25f, 0.40f), Fisherman.Mode.Memancing);
+        AddRod(angler, angler.transform, new Vector3(5.2f, -0.15f, 49f), lineMat);
+        Interact(angler.gameObject, "Nelayan Memancing", "Nelayan duduk di tepi dermaga menunggu ikan menyambar. Perhatikan pelampung merahnya yang sesekali tenggelam.", false, ProcSource);
+        var walker = BuildPerson(life, "Nelayan_Berjalan", new Vector3(-24f, 0, 18f), 90f, new Color(0.20f, 0.55f, 0.45f), new Color(0.55f, 0.45f, 0.30f), Fisherman.Mode.BerjalanBolakBalik);
+        walker.pointA = Ground(new Vector3(-24f, 0, 18f)); walker.pointB = Ground(new Vector3(24f, 0, 17f));
+        Interact(walker.gameObject, "Nelayan", "Nelayan menyusuri pantai memeriksa perahu dan jaringnya.", false, ProcSource);
+        var mender = BuildPerson(life, "Nelayan_Jaring", Ground(new Vector3(-14f, 0, 0f)), 200f, new Color(0.95f, 0.80f, 0.25f), new Color(0.25f, 0.25f, 0.30f), Fisherman.Mode.MemperbaikiJaring);
+        Prim(PrimitiveType.Cube, "Jaring", life, Ground(new Vector3(-14.2f, 0, -0.9f)) + new Vector3(0, 0.04f, 0), new Vector3(1.8f, 0.05f, 1.3f), PMat("Jaring", new Color(0.20f, 0.45f, 0.50f), 0.1f), false);
+        Interact(mender.gameObject, "Nelayan Memperbaiki Jaring", "Menambal jaring adalah pekerjaan sehari-hari nelayan sebelum berangkat melaut.", false, ProcSource);
+
+        var gullBody = PMat("CamarPutih", new Color(0.95f, 0.95f, 0.95f), 0.2f);
+        var gullTip = PMat("CamarUjung", new Color(0.18f, 0.18f, 0.20f), 0.2f);
+        var beak = PMat("CamarParuh", new Color(1f, 0.65f, 0.15f), 0.2f);
+        for (int i = 0; i < 7; i++)
+            BuildGull(life, $"Camar_{i + 1}", gullBody, gullTip, beak, new Vector3(Random.Range(-20f, 20f), 0, Random.Range(25f, 70f)),
+                Random.Range(18f, 40f), Random.Range(14f, 30f), Random.Range(0.18f, 0.32f) * (i % 2 == 0 ? 1f : -1f), Random.Range(0f, 6.28f));
+        var crabShell = PMat("Kepiting", new Color(0.85f, 0.25f, 0.18f), 0.3f);
+        for (int i = 0; i < 9; i++)
+            BuildCrab(life, $"Kepiting_{i + 1}", Ground(new Vector3(Random.Range(-45f, 45f), 0, Random.Range(2f, 20f))), crabShell);
 
         dayNight.nightLights = nightLights.ToArray();
         dayNight.emissiveWindows = windows.ToArray();
@@ -822,7 +804,7 @@ public static class DioramaSceneSetup
         for (int iz = 0; iz <= nz; iz++)
         {
             float u = iz / (float)nz;
-            float wz = 30f + 1000f * Mathf.Pow(u, 2.2f);       // z dunia: 30..1030
+            float wz = 20f + 1010f * Mathf.Pow(u, 2.2f);       // z dunia: 20..1030
             float lz = (wz - 530f) / 100f;
             for (int ix = 0; ix <= nx; ix++)
             {
