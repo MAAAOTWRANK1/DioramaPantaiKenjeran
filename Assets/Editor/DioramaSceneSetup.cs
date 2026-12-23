@@ -78,15 +78,27 @@ public static class DioramaSceneSetup
 
         Prim(PrimitiveType.Plane, "Pasir", env, new Vector3(0, 0, 0), new Vector3(20, 1, 6), sand, true);
 
-        var seaGO = Prim(PrimitiveType.Plane, "Laut", env, new Vector3(0, -0.2f, 530), new Vector3(200, 1, 100), sea, false);
+        // Laut: grid padat di dekat pantai + shader air (ombak, buih, kedalaman, pantulan langit)
+        var seaGO = new GameObject("Laut");
+        seaGO.transform.SetParent(env);
+        seaGO.transform.position = new Vector3(0, -0.2f, 530);
+        seaGO.transform.localScale = new Vector3(200, 1, 100);
+        seaGO.AddComponent<MeshFilter>().sharedMesh = BuildWaterMesh();
+        var seaRenderer = seaGO.AddComponent<MeshRenderer>();
+        seaRenderer.sharedMaterial = WaterMaterial();
+        seaRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        seaRenderer.receiveShadows = false;
         seaGO.tag = "Water";
         var trigger = seaGO.AddComponent<BoxCollider>();
         trigger.isTrigger = true;
         trigger.center = new Vector3(0, -0.5f, 0);
         trigger.size = new Vector3(10, 1, 10);
 
-        var seabed = Prim(PrimitiveType.Plane, "DasarLaut", env, new Vector3(0, -2f, 530), new Vector3(200, 1, 100), sand, true);
-        Object.DestroyImmediate(seabed.GetComponent<MeshRenderer>());
+        // Dasar laut miring: membuat air dangkal di tepi dan dalam di tengah
+        var seabed = new GameObject("DasarLaut");
+        seabed.transform.SetParent(env);
+        seabed.AddComponent<MeshFilter>().sharedMesh = BuildSeabedMesh();
+        seabed.AddComponent<MeshRenderer>().sharedMaterial = sand;
 
         // Dermaga
         var dock = new GameObject("Dermaga").transform;
@@ -94,7 +106,7 @@ public static class DioramaSceneSetup
         Prim(PrimitiveType.Cube, "Lantai", dock, new Vector3(0, 0.15f, 40), new Vector3(3, 0.3f, 30), wood, true);
         for (float z = 27; z <= 55; z += 5)
             for (int s = -1; s <= 1; s += 2)
-                Prim(PrimitiveType.Cylinder, "Tiang", dock, new Vector3(s * 1.4f, -0.925f, z), new Vector3(0.25f, 1.075f, 0.25f), wood, false);
+                Prim(PrimitiveType.Cylinder, "Tiang", dock, new Vector3(s * 1.4f, -2.85f, z), new Vector3(0.25f, 3.15f, 0.25f), wood, false);
         Interact(dock.gameObject, "Dermaga Kayu", "Tempat perahu nelayan Kenjeran bersandar dan menurunkan hasil tangkapan.", false);
         AddBounds(dock.gameObject);
 
@@ -270,6 +282,21 @@ public static class DioramaSceneSetup
         dayNight.nightLights = nightLights.ToArray();
         dayNight.emissiveWindows = windows.ToArray();
 
+        // ---------- Atmosfer: langit, cuaca, audio ----------
+        var skyMat = SkyMaterial();
+        var rainPS = MakeRain(ParticleMat("Hujan", new Color(0.75f, 0.85f, 1f, 0.35f), false));
+        var weather = gm.AddComponent<WeatherController>();
+        weather.dayNight = dayNight;
+        weather.rain = rainPS;
+        var skyCtl = gm.AddComponent<SkyController>();
+        skyCtl.sun = sun;
+        skyCtl.weather = weather;
+        skyCtl.skyMaterial = skyMat;
+        var audio = gm.AddComponent<AmbientAudio>();
+        audio.dayNight = dayNight;
+        audio.weather = weather;
+        EnableDepthTexture();
+
         // ---------- Player + kamera ----------
         var player = new GameObject("Player");
         player.transform.position = new Vector3(0, 0.1f, 20);
@@ -286,7 +313,11 @@ public static class DioramaSceneSetup
         cam.transform.localRotation = Quaternion.identity;
         cam.farClipPlane = 3000f;
         pc.cameraPivot = cam.transform;
+        cam.clearFlags = CameraClearFlags.Skybox;
+        weather.player = player.transform;
+        audio.player = player.transform;
         cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+        cam.GetUniversalAdditionalCameraData().requiresDepthTexture = true;   // untuk kedalaman dan buih air
 
         // Bloom agar lampu malam berpendar
         var profilePath = "Assets/Settings/KenjeranVolume.asset";
@@ -324,6 +355,7 @@ public static class DioramaSceneSetup
 
         // ---------- UI ----------
         var ui = BuildUI(dayNight, pc);
+        ui.weather = weather;
         interaction.ui = ui;
         thrower.ui = ui;
         player.tag = "Player";
@@ -527,6 +559,7 @@ public static class DioramaSceneSetup
             "Q / E : putar objek      Scroll : ubah ukuran      R : reset ukuran\n" +
             "Klik kanan : lempar batu ke laut\n" +
             "T (tahan) : percepat waktu, lihat Suramadu menyala saat malam\n" +
+            "C : ganti cuaca (cerah, berawan, hujan)      M : musik on/off\n" +
             "H : buka / tutup bantuan      Esc : lepas kursor\n\n" +
             "Misi: kumpulkan 5 ikan yang tercecer untuk nelayan!",
             28, TextAlignmentOptions.TopLeft,
@@ -774,6 +807,158 @@ public static class DioramaSceneSetup
             new[] { new GradientColorKey(from, 0f), new GradientColorKey(to, 1f) },
             new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
         return g;
+    }
+
+    // =====================================================================
+    // Air, langit, hujan
+    // =====================================================================
+
+    /// Grid 161x161 yang rapat dekat pantai dan renggang di kejauhan, dalam koordinat lokal Plane (-5..5).
+    static Mesh BuildWaterMesh()
+    {
+        const string path = "Assets/Materials/WaterGrid.asset";
+        int nx = 160, nz = 160;
+        var verts = new Vector3[(nx + 1) * (nz + 1)];
+        for (int iz = 0; iz <= nz; iz++)
+        {
+            float u = iz / (float)nz;
+            float wz = 30f + 1000f * Mathf.Pow(u, 2.2f);       // z dunia: 30..1030
+            float lz = (wz - 530f) / 100f;
+            for (int ix = 0; ix <= nx; ix++)
+            {
+                float sx = ix / (float)nx * 2f - 1f;
+                float wx = Mathf.Sign(sx) * Mathf.Pow(Mathf.Abs(sx), 2f) * 1000f;   // x dunia: -1000..1000
+                verts[iz * (nx + 1) + ix] = new Vector3(wx / 200f, 0f, lz);
+            }
+        }
+        var tris = new int[nx * nz * 6];
+        int t = 0;
+        for (int iz = 0; iz < nz; iz++)
+            for (int ix = 0; ix < nx; ix++)
+            {
+                int a = iz * (nx + 1) + ix, b = a + 1, c = a + (nx + 1), d = c + 1;
+                tris[t++] = a; tris[t++] = c; tris[t++] = b;
+                tris[t++] = b; tris[t++] = c; tris[t++] = d;
+            }
+        var mesh = new Mesh { name = "WaterGrid", vertices = verts, triangles = tris };
+        mesh.RecalculateNormals();
+        mesh.bounds = new Bounds(new Vector3(0, 0, 0), new Vector3(10, 4, 10));
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(mesh, path);
+        return mesh;
+    }
+
+    /// Dasar laut: landai dari z=30 (y=0) sampai z=105 (y=-9), lalu datar.
+    static Mesh BuildSeabedMesh()
+    {
+        const string path = "Assets/Materials/SeabedGrid.asset";
+        int nx = 20, nz = 120;
+        var verts = new Vector3[(nx + 1) * (nz + 1)];
+        for (int iz = 0; iz <= nz; iz++)
+        {
+            float u = iz / (float)nz;
+            float wz = 30f + 1000f * u * u;
+            float y = -Mathf.Min((wz - 30f) * 0.12f, 9f);
+            for (int ix = 0; ix <= nx; ix++)
+                verts[iz * (nx + 1) + ix] = new Vector3((ix / (float)nx * 2f - 1f) * 1000f, y, wz);
+        }
+        var tris = new int[nx * nz * 6];
+        int t = 0;
+        for (int iz = 0; iz < nz; iz++)
+            for (int ix = 0; ix < nx; ix++)
+            {
+                int a = iz * (nx + 1) + ix, b = a + 1, c = a + (nx + 1), d = c + 1;
+                tris[t++] = a; tris[t++] = c; tris[t++] = b;
+                tris[t++] = b; tris[t++] = c; tris[t++] = d;
+            }
+        var mesh = new Mesh { name = "SeabedGrid", vertices = verts, triangles = tris };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(mesh, path);
+        return mesh;
+    }
+
+    static Material WaterMaterial()
+    {
+        const string path = "Assets/Materials/LautAir.mat";
+        var shader = Shader.Find("Kenjeran/Water");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.shader = shader;
+        m.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material SkyMaterial()
+    {
+        const string path = "Assets/Materials/LangitKenjeran.mat";
+        var shader = Shader.Find("Kenjeran/Sky");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.shader = shader;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// Hujan: partikel memanjang yang jatuh dari kotak 40x40 m di atas pemain.
+    static ParticleSystem MakeRain(Material mat)
+    {
+        var go = new GameObject("Hujan");
+        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.loop = true;
+        main.playOnAwake = true;
+        main.startLifetime = 0.55f;
+        main.startSpeed = 28f;
+        main.startSize = 0.04f;
+        main.maxParticles = 6000;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var em = ps.emission;
+        em.rateOverTime = 0f;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(40f, 40f, 1f);
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.renderMode = ParticleSystemRenderMode.Stretch;
+        r.lengthScale = 2.5f;
+        r.velocityScale = 0.02f;
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        ps.Play();
+        return ps;
+    }
+
+    /// Aktifkan Depth Texture di semua URP asset proyek (dibutuhkan shader air).
+    static void EnableDepthTexture()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset"))
+        {
+            string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+            if (!assetPath.StartsWith("Assets/")) continue;          // jangan ubah aset bawaan paket (immutable)
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(assetPath);
+            if (asset == null) continue;
+            var so = new SerializedObject(asset);
+            var prop = so.FindProperty("m_RequireDepthTexture");
+            if (prop != null && !prop.boolValue)
+            {
+                prop.boolValue = true;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+            }
+        }
     }
 
     static void EnsureFolder(string path)

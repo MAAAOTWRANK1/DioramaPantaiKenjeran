@@ -11,6 +11,7 @@ public class UIManager : MonoBehaviour
     [Header("Referensi")]
     public DayNightCycle dayNight;
     public PlayerController player;
+    public WeatherController weather;
 
     [Header("HUD")]
     public TMP_Text clockText;          // pojok kiri atas: "08:30  Siang"
@@ -43,7 +44,7 @@ public class UIManager : MonoBehaviour
             SetHelp(!IsHelpOpen);
 
         if (dayNight != null)
-            clockText.text = $"{dayNight.ClockText()}  {(dayNight.IsNight ? "Malam" : "Siang")}   [H] Bantuan";
+            clockText.text = $"{dayNight.ClockText()}  {(dayNight.IsNight ? "Malam" : "Siang")}  {(weather != null ? weather.Label : "")}   [H] Bantuan";
 
         if (infoPanel.activeSelf)
         {

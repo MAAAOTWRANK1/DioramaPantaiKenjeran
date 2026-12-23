@@ -24,6 +24,8 @@ public class DayNightCycle : MonoBehaviour
     public float secondsPerHour = 10f;        // 1 jam game = 10 detik nyata
     public float fastForwardMultiplier = 20f; // saat T ditahan
 
+    [HideInInspector] public float lightMultiplier = 1f;   // diisi WeatherController (mendung = lebih redup)
+
     public bool IsNight => hour < 6f || hour >= 18f;
 
     static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
@@ -46,12 +48,12 @@ public class DayNightCycle : MonoBehaviour
         // ROTASI matahari: jam 6 di ufuk timur (0 derajat), jam 12 di atas (90 derajat)
         sun.transform.rotation = Quaternion.Euler(t * 360f - 90f, 170f, 0f);
         sun.color = sunColor.Evaluate(t);
-        sun.intensity = sunIntensity.Evaluate(t <= 0.5f ? t : 1f - t);
+        sun.intensity = sunIntensity.Evaluate(t <= 0.5f ? t : 1f - t) * lightMultiplier;
 
         // Cahaya ambient ikut redup saat malam
-        RenderSettings.ambientIntensity = Mathf.Lerp(0.25f, 1f, sun.intensity / 1.2f);
+        RenderSettings.ambientIntensity = Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(sun.intensity / 1.2f));
         // Pantulan langit (laut) ikut gelap saat malam
-        RenderSettings.reflectionIntensity = Mathf.Lerp(0.05f, 1f, sun.intensity / 1.2f);
+        RenderSettings.reflectionIntensity = Mathf.Lerp(0.05f, 1f, Mathf.Clamp01(sun.intensity / 1.2f));
 
         if (IsNight != lastNight) ApplyNight(IsNight);
     }
