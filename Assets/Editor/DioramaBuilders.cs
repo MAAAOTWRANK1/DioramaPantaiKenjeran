@@ -492,7 +492,8 @@ public static partial class DioramaSceneSetup
         }
 
         Interact(dock.gameObject, "Dermaga Kayu", "Tempat perahu nelayan Kenjeran bersandar dan menurunkan hasil tangkapan. Tiangnya tertancap sampai dasar laut.", false, ProcSource);
-        AddBounds(dock.gameObject);
+        // The ramp and deck already provide physical colliders and interaction raycast targets.
+        // A whole-dock bounds collider would block the walkable entrance.
         return dock;
     }
 

@@ -66,14 +66,17 @@ Shader "Kenjeran/Sky"
                 float3 moonDir = -_KSunDir.xyz;
                 float m = dot(dir, moonDir);
                 float moonDisc = smoothstep(0.99935, 0.99965, m);
-                float moonHalo = pow(saturate(m), 220.0) * 0.35;
+                float moonHalo = pow(saturate(m), 600.0) * 0.25 + pow(saturate(m), 60.0) * 0.08;   // inti + pendar lembut
                 float moonUp = smoothstep(-0.02, 0.06, moonDir.y);
-                col += (float3(0.93, 0.95, 1.0) * moonDisc * 2.2 + float3(0.45, 0.55, 0.8) * moonHalo) * night * moonUp;
+                col += (float3(0.93, 0.95, 1.0) * moonDisc * 1.35 + float3(0.45, 0.55, 0.8) * moonHalo) * night * moonUp;
 
                 // Matahari
                 float s = dot(dir, _KSunDir.xyz);
                 float sunDisc = smoothstep(0.9990, 0.9998, s) * smoothstep(-0.03, 0.04, dir.y);
-                col += float3(1.0, 0.92, 0.75) * sunDisc * 1.6 * (1.0 - night) * (1.0 - cover * 0.85);
+                // Jingga saat dekat cakrawala, putih hangat saat tinggi. Korona hanya terlihat saat memandang ke arah matahari.
+                float3 sunColor = lerp(float3(1.0, 0.55, 0.25), float3(1.0, 0.93, 0.78), smoothstep(0.0, 0.35, _KSunDir.y));
+                float corona = pow(saturate(s), 700.0) * 0.45 * smoothstep(-0.03, 0.04, dir.y);
+                col += sunColor * (sunDisc * 1.8 + corona) * (1.0 - night) * (1.0 - cover * 0.85);
 
                 // Pewarnaan awan: terang saat siang, gelap saat malam, jingga saat senja
                 float sunSide = saturate(dot(dir, _KSunDir.xyz));

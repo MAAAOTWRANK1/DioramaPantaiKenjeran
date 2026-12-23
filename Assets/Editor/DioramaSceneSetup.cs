@@ -229,7 +229,7 @@ public static partial class DioramaSceneSetup
 
         // Jembatan Suramadu (prosedural)
         var sura = new GameObject("Suramadu");
-        sura.transform.position = new Vector3(5, 0, 220);              // pangkal di pantai sebelah kiri, ujung jauh di laut
+        sura.transform.position = new Vector3(-35, 0, 220);              // pangkal di pantai sebelah kiri, ujung jauh di laut
         sura.transform.rotation = Quaternion.Euler(0, -68f, 0);        // memanjang dari kiri pantai ke arah laut, sedikit miring ke kanan
         var builder = sura.AddComponent<SuramaduBuilder>();
         builder.scale = 0.25f;
@@ -319,6 +319,9 @@ public static partial class DioramaSceneSetup
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             AssetDatabase.CreateAsset(profile, profilePath);
+            // Simpan Bloom dan Tonemapping di dalam file profile; tanpa ini referensinya jadi kosong
+            foreach (var component in profile.components)
+                AssetDatabase.AddObjectToAsset(component, profile);
         }
         var volGO = new GameObject("GlobalVolume");
         var vol = volGO.AddComponent<Volume>();

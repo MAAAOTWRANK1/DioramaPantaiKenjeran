@@ -13,8 +13,13 @@ public class StoneThrower : MonoBehaviour
     public float lifetime = 8f;          // batu dihapus agar scene tidak penuh
     public UIManager ui;
 
+    PlayerController player;
+
+    void Start() => player = GetComponentInParent<PlayerController>();
+
     void Update()
     {
+        if (GameMenu.Blocking || (player != null && player.externalControl)) return;
         if (ui != null && ui.IsHelpOpen) return;
         if (Cursor.lockState != CursorLockMode.Locked) return;
         if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame) return;

@@ -37011,7 +37011,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1353636180}
   - component: {fileID: 1353636182}
-  - component: {fileID: 1353636181}
   m_Layer: 0
   m_Name: Dermaga
   m_TagString: Untagged
@@ -37065,27 +37064,6 @@ Transform:
   - {fileID: 1439360960}
   m_Father: {fileID: 1589414887}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1353636181
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1353636179}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.1399999, y: 13.299999, z: 38.5689}
-  m_Center: {x: -0.03000009, y: -3, z: 35.77552}
 --- !u!114 &1353636182
 MonoBehaviour:
   m_ObjectHideFlags: 0

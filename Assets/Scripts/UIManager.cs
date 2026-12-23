@@ -36,15 +36,25 @@ public class UIManager : MonoBehaviour
         infoPanel.SetActive(false);
         promptText.text = "";
         SetHelp(showHelpOnStart);
+        if (gameObject.scene.name == "Kenjeran" && helpPanel != null)
+        {
+            var body = helpPanel.transform.Find("HelpBody");
+            var help = body != null ? body.GetComponent<TMP_Text>() : null;
+            if (help != null)
+            {
+                help.text += "\n\nF : naik perahu di dermaga / kembali lebih awal\nP : Photo Mode (F12 simpan PNG); objek yang disorot berwarna emas.";
+                help.fontSize = 23f;
+            }
+        }
     }
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame && (!GameMenu.Blocking || IsHelpOpen))
+        if (!PhotoModeController.IsActive && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame && (!GameMenu.Blocking || IsHelpOpen))
             SetHelp(!IsHelpOpen);
 
         if (dayNight != null)
-            clockText.text = $"{dayNight.ClockText()}  {(dayNight.IsNight ? "Malam" : "Siang")}  {(weather != null ? weather.Label : "")}   [H] Bantuan  [G] Tur  [Tab] Peta";
+            clockText.text = $"{dayNight.ClockText()}  {(dayNight.IsNight ? "Malam" : "Siang")}  {(weather != null ? weather.Label : "")}   [H] Bantuan  [G] Tur  [Tab] Peta  [P] Foto";
 
         if (infoPanel.activeSelf)
         {

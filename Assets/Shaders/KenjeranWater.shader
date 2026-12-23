@@ -132,10 +132,10 @@ Shader "Kenjeran/Water"
                 // Kilau matahari dan bulan
                 Light ml = GetMainLight();
                 float3 H = normalize(ml.direction + V);
-                float spec = pow(saturate(dot(N, H)), 250.0) * 5.0;
+                float spec = pow(saturate(dot(N, H)), 250.0) * 1.2;
                 float3 specular = ml.color * spec * saturate(1.0 - cover * 0.9);
                 float3 mdir = -_KSunDir.xyz;
-                float ms = pow(saturate(dot(N, normalize(mdir + V))), 900.0) * 10.0 * _KSkyParams.x * step(0.0, mdir.y);
+                float ms = pow(saturate(dot(N, normalize(mdir + V))), 900.0) * 2.0 * _KSkyParams.x * step(0.0, mdir.y);
                 specular += float3(0.7, 0.8, 1.0) * ms;
                 col += specular;
 

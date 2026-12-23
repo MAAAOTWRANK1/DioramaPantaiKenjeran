@@ -60,6 +60,17 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         LockCursor(inputEnabled);   // tetap lepas jika panel bantuan sudah terbuka
+        // Runtime installation keeps the saved scene and the procedural Setup Scene compatible.
+        if (gameObject.scene.name == "Kenjeran")
+        {
+            LandmarkBuilder.Install();
+            HouseInterior.Install();
+            SceneFixes.Install();
+            if (GetComponent<BoatRideController>() == null)
+                gameObject.AddComponent<BoatRideController>().Initialize(this);
+            if (GetComponent<PhotoModeController>() == null)
+                gameObject.AddComponent<PhotoModeController>().Initialize(this);
+        }
     }
 
     void Update()
@@ -169,6 +180,8 @@ public class PlayerController : MonoBehaviour
         controller.enabled = true;
         planarVelocity = Vector3.zero;
         verticalVelocity = 0f;
+        smoothedLook = Vector2.zero;
+        jumpBuffer = coyote = 0f;
     }
 
     public void LockCursor(bool locked)

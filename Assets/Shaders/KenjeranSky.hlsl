@@ -53,7 +53,7 @@ float3 KSkyGradient(float3 dir)
     sky += _KTwilight.rgb * (_KTwilight.a * band);
 
     float s = saturate(dot(dir, _KSunDir.xyz));
-    sky += float3(1.0, 0.75, 0.5) * (pow(s, 32.0) * 0.5 + pow(s, 6.0) * 0.08) * (1.0 - _KSkyParams.x);
+    sky += float3(1.0, 0.75, 0.5) * (pow(s, 64.0) * 0.22 + pow(s, 8.0) * 0.04) * (1.0 - _KSkyParams.x);
 
     sky *= lerp(1.0, 0.6, saturate(-dir.y * 5.0));
     return sky;

@@ -81,6 +81,7 @@ public class MiniMap : MonoBehaviour
     void LateUpdate()
     {
         if (cam == null) return;
+        if (PhotoModeController.IsActive) { cam.enabled = false; return; }
         var kb = Keyboard.current;
         if (kb != null && kb.tabKey.wasPressedThisFrame) root.SetActive(!root.activeSelf);
         if (!root.activeSelf) { cam.enabled = false; return; }

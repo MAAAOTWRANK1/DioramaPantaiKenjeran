@@ -13,6 +13,7 @@ public class DayNightCycle : MonoBehaviour
     public Light sun;
     public Gradient sunColor;                 // atur di Inspector: oranye pagi, putih siang, biru gelap malam
     public AnimationCurve sunIntensity = AnimationCurve.EaseInOut(0f, 0f, 0.5f, 1.2f);
+    [Range(0.3f, 1.5f)] public float sunStrength = 0.85f;   // pengali terang matahari, turunkan jika silau
 
     [Header("Lampu malam (Point / Spot)")]
     public Light[] nightLights;               // lampu rumah + spot light mercusuar
@@ -48,7 +49,7 @@ public class DayNightCycle : MonoBehaviour
         // ROTASI matahari: jam 6 di ufuk timur (0 derajat), jam 12 di atas (90 derajat)
         sun.transform.rotation = Quaternion.Euler(t * 360f - 90f, 170f, 0f);
         sun.color = sunColor.Evaluate(t);
-        sun.intensity = sunIntensity.Evaluate(t <= 0.5f ? t : 1f - t) * lightMultiplier;
+        sun.intensity = sunIntensity.Evaluate(t <= 0.5f ? t : 1f - t) * lightMultiplier * sunStrength;
 
         // Cahaya ambient ikut redup saat malam
         RenderSettings.ambientIntensity = Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(sun.intensity / 1.2f));

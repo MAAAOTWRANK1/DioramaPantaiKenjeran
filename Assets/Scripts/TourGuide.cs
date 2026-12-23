@@ -68,7 +68,7 @@ public class TourGuide : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null) return;
-        if (GameMenu.Blocking) return;      // menu atau jeda sedang terbuka
+        if (GameMenu.Blocking || PhotoModeController.IsActive || BoatRideController.IsRiding) return;      // menu atau jeda sedang terbuka
 
         if (toastTimer > 0f)
         {
@@ -91,7 +91,7 @@ public class TourGuide : MonoBehaviour
 
     public void StartTour()
     {
-        if (player == null || stops.Length == 0) return;
+        if (player == null || stops.Length == 0 || player.externalControl || PhotoModeController.IsActive || BoatRideController.IsRiding) return;
         touring = true;
         player.externalControl = true;
         player.LockCursor(true);
@@ -302,15 +302,15 @@ public class TourGuide : MonoBehaviour
             new Stop {
                 title = "Jembatan Suramadu",
                 narration = "Suramadu menghubungkan Surabaya di Pulau Jawa dengan Bangkalan di Pulau Madura. Panjangnya 5.438 meter, jembatan terpanjang di Indonesia. Pembangunan dimulai 20 Agustus 2003 dan jembatan diresmikan 10 Juni 2009. Bentang utamanya 434 meter, diapit dua bentang samping 192 meter, dengan menara kabel setinggi 140 meter. Tinggi bebasnya 35 meter agar kapal tetap bisa lewat. Di diorama ini ukurannya disederhanakan.",
-                position = new Vector3(-8, 0, 24), lookAt = new Vector3(5, 20, 215), hour = 19f },
+                position = new Vector3(-8, 0, 24), lookAt = new Vector3(-35, 20, 215), hour = 19f },
             new Stop {
                 title = "Di sekitar Kenjeran",
-                narration = "Tidak jauh dari pantai ada Kenjeran Park dengan Klenteng Sanggar Agung, tempat ibadah umat Tridharma yang diresmikan tahun 1999. Patung Dewi Kwan Im di sana tingginya sekitar 20 meter. Ada juga Jembatan Suroboyo sepanjang 800 meter dan lebar 18 meter, tempat menikmati senja. Keduanya tidak dimodelkan di diorama ini.",
-                position = new Vector3(30, 0, 18), lookAt = new Vector3(140, 12, 25), hour = 17.5f },
+                narration = "Tidak jauh dari pantai ada Kenjeran Park dengan Klenteng Sanggar Agung, tempat ibadah umat Tridharma yang diresmikan tahun 1999. Patung Dewi Kwan Im di sana tingginya sekitar 20 meter. Ada juga Jembatan Suroboyo sepanjang 800 meter dan lebar 18 meter, tempat menikmati senja. Sanggar Agung kini ditampilkan sebagai kompleks klenteng bergaya low-poly; Jembatan Suroboyo belum dimodelkan.",
+                position = new Vector3(48, 0, 24), lookAt = new Vector3(72, 4, -2), hour = 17.5f },
             new Stop {
                 title = "Kuliner dan Sentra Ikan Bulak",
-                narration = "Pantai Kenjeran terkenal dengan kulinernya: sate kerang, lontong kupang, degan yang diminum langsung dari buahnya, dan berbagai ikan asap. Di dekatnya ada Sentra Ikan Bulak, tempat ikan segar dijual dan sekarang juga punya kafe untuk bersantai.",
-                position = new Vector3(-22, 0, 14), lookAt = new Vector3(-60, 3, 8), hour = 12f },
+                narration = "Pantai Kenjeran terkenal dengan kulinernya: sate kerang, lontong kupang, degan yang diminum langsung dari buahnya, dan berbagai ikan asap. Sentra Ikan Bulak kini terlihat di diorama: gedung dua lantai dengan stan hasil laut dan area kuliner.",
+                position = new Vector3(-44, 0, 23), lookAt = new Vector3(-68, 4, -2), hour = 12f },
             new Stop {
                 title = "Selamat menjelajah",
                 narration = "Itulah tur singkatnya. Sekarang kamu bebas berkeliling: kumpulkan 5 ikan untuk nelayan, tahan T untuk mempercepat waktu, tekan C untuk mengganti cuaca, dan Tab untuk membuka atau menutup peta mini. Klik objek untuk membaca infonya.",

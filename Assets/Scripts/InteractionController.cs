@@ -20,29 +20,58 @@ public class InteractionController : MonoBehaviour
 
     Camera cam;
     Interactable current;
+    PlayerController player;
+    ObjectHighlight highlight;
 
-    void Start() => cam = GetComponent<Camera>();
+    void Start()
+    {
+        cam = GetComponent<Camera>();
+        player = GetComponentInParent<PlayerController>();
+        highlight = GetComponent<ObjectHighlight>();
+        if (highlight == null) highlight = gameObject.AddComponent<ObjectHighlight>();
+    }
+
+    void ClearFocus()
+    {
+        if (ui != null && current != null) ui.ShowPrompt(null);
+        current = null;
+        if (highlight != null) highlight.Clear();
+    }
+
+    void OnDisable() => ClearFocus();
 
     void Update()
     {
-        if (ui != null && ui.IsHelpOpen) return;
+        if (cam == null || GameMenu.Blocking || (ui != null && ui.IsHelpOpen) ||
+            (player != null && player.externalControl) || Cursor.lockState != CursorLockMode.Locked)
+        {
+            ClearFocus();
+            return;
+        }
 
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Interactable hit = null;
         if (Physics.Raycast(ray, out RaycastHit info, reach, interactMask, QueryTriggerInteraction.Ignore))
             hit = info.collider.GetComponentInParent<Interactable>();
 
+        // Saat berada di dalam rumah atau teras, rumah itu tidak disorot
+        if (hit != null && hit.TryGetComponent(out HouseZone zone) && zone.Contains(cam.transform.position))
+            hit = null;
+
         if (hit != current)
         {
             current = hit;
+            highlight?.SetTarget(current);
             ui?.ShowPrompt(current != null
-                ? $"{current.displayName}  [Klik] info  [Q/E] putar  [Scroll] skala"
+                ? $"{current.displayName}  [Klik] info" + (current.canTransform ? "  [Q/E] putar  [Scroll] skala" : "")
                 : null);
         }
         if (current == null) return;
 
         var kb = Keyboard.current;
         var mouse = Mouse.current;
+
+        if (kb == null || mouse == null) return;
 
         if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
             ui?.ShowInfo(current);

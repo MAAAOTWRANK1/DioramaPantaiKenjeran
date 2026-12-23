@@ -211,7 +211,7 @@ public class GameMenu : MonoBehaviour
         Btn(titlePage.transform, "Pengaturan", new Vector2(0, -100), () => { settingsBack = Page.Title; Show(Page.Settings); });
         Btn(titlePage.transform, "Bantuan dan Kontrol", new Vector2(0, -200), OpenHelp);
         Btn(titlePage.transform, "Keluar", new Vector2(0, -300), Quit);
-        Label(titlePage.transform, "Proyek Grafika Komputer, Institut Teknologi Sepuluh Nopember", 24, FontStyles.Normal, new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(1500, 40)).alpha = 0.7f;
+        Label(titlePage.transform, "Final Project Grafika Komputer, Institut Teknologi Sepuluh Nopember", 24, FontStyles.Normal, new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(1500, 40)).alpha = 0.7f;
 
         // Jeda
         pausePage = Rect("Jeda", root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
