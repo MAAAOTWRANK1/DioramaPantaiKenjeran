@@ -84,4 +84,6 @@ Fakta pada narasi dicek dari: Antara Jatim (Pantai Kenjeran, sejarah Suramadu), 
 
 ## Penggunaan AI
 
-Rancangan konsep, script C#, shader HLSL, script setup scene, aset prosedural, narasi tur, dan perbaikan bug disusun dengan bantuan Claude (Anthropic). Semua kode diuji di Unity, dipelajari, dan dimodifikasi oleh anggota kelompok, yang bisa menjelaskan setiap bagiannya.
+Dalam proses pengembangan project ini, Claude (Anthropic) dan ChatGPT (OpenAI) digunakan untuk membantu eksplorasi konsep, implementasi kode, pemodelan aset 3D prosedural, pengembangan fitur interaktif, penyusunan dokumentasi, serta debugging.
+
+Penentuan konsep, pemilihan fitur, dan evaluasi hasil pengembangan dilakukan oleh anggota kelompok. Pengujian dan validasi fitur tambahan dilakukan secara bertahap melalui Unity Editor.
